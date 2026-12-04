@@ -1,0 +1,191 @@
+---
+layout: default
+---
+<div class="post-layout">
+  <article class="post-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ '/' | relative_url }}">首頁</a> /
+      <a href="{{ '/topics/' | relative_url }}">主題分類</a> /
+      {% if page.topic %}
+        <a href="{{ '/topics/' | relative_url }}#{{ page.topic }}">{{ page.topic }}</a> /
+      {% endif %}
+      <span>{{ page.title }}</span>
+    </nav>
+
+    <h1>{{ page.title }}</h1>
+
+    <div class="meta">
+      {% if page.topic %}
+        <a class="badge" href="{{ '/topics/' | relative_url }}#{{ page.topic }}">{{ page.topic }}</a>
+      {% endif %}
+      <span>發布：{{ page.date | slice: 0, 10 }}</span>
+      {% if page.updated %} · <span>更新：{{ page.updated | slice: 0, 10 }}</span>{% endif %}
+      {% if page.tags and page.tags.size > 0 %}
+        <div style="margin-top: 0.45rem;">
+          {% for tag in page.tags %}
+            <span class="badge">#{{ tag }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <details class="toc-mobile" id="toc-mobile">
+      <summary>文章目錄</summary>
+      <ul class="toc-list" id="toc-mobile-list" style="margin-top:0.5rem;"></ul>
+    </details>
+
+    <div class="content" id="post-content">
+      {{ content }}
+    </div>
+
+    {% if page.topic %}
+      {% assign related = site.collections.articles | where: "topic", page.topic | sort: "date" | reverse %}
+      {% assign related_count = 0 %}
+      {% for item in related %}
+        {% if item.url != page.url %}
+          {% assign related_count = related_count | plus: 1 %}
+        {% endif %}
+      {% endfor %}
+      {% if related_count > 0 %}
+        <section class="related-posts">
+          <h3>同主題相關文章（{{ page.topic }}）</h3>
+          <ul class="article-list">
+          {% for item in related %}
+            {% if item.url != page.url %}
+              <li>
+                <a href="{{ item.url | relative_url }}">{{ item.title }}</a>
+                <span class="meta" style="margin:0;">{{ item.date | slice: 0, 10 }}</span>
+              </li>
+            {% endif %}
+          {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    {% endif %}
+  </article>
+
+  <aside class="toc-sidebar" id="toc-sidebar" style="display:none;" aria-label="文章目錄">
+    <h3>目錄</h3>
+    <ul class="toc-list" id="toc-sidebar-list"></ul>
+  </aside>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const content = document.getElementById('post-content');
+  if (!content) return;
+
+  // 1. Build TOC & Heading Anchors
+  const headings = [...content.querySelectorAll('h2, h3')];
+  const sidebar = document.getElementById('toc-sidebar');
+  const sidebarList = document.getElementById('toc-sidebar-list');
+  const mobileToc = document.getElementById('toc-mobile');
+  const mobileList = document.getElementById('toc-mobile-list');
+
+  if (headings.length >= 2) {
+    sidebar.style.display = 'block';
+    mobileToc.classList.add('has-toc');
+
+    headings.forEach((h, idx) => {
+      if (!h.id) {
+        const slug = h.textContent.trim().toLowerCase()
+          .replace(/[^\w\u4e00-\u9fff]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        h.id = slug || `section-${idx + 1}`;
+      }
+
+      const anchor = document.createElement('a');
+      anchor.className = 'heading-anchor';
+      anchor.href = `#${h.id}`;
+      anchor.textContent = '#';
+      anchor.setAttribute('aria-label', '段落連結');
+      h.appendChild(anchor);
+
+      const makeItem = () => {
+        const li = document.createElement('li');
+        li.className = h.tagName === 'H3' ? 'toc-h3' : 'toc-h2';
+        const a = document.createElement('a');
+        a.href = `#${h.id}`;
+        a.textContent = h.textContent.replace(/#$/, '').trim();
+        li.appendChild(a);
+        return li;
+      };
+
+      sidebarList.appendChild(makeItem());
+      mobileList.appendChild(makeItem());
+    });
+
+    // Scrollspy
+    const tocLinks = [...sidebarList.querySelectorAll('a')];
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          tocLinks.forEach(a => a.classList.remove('active'));
+          const active = sidebarList.querySelector(`a[href="#${CSS.escape(entry.target.id)}"]`);
+          if (active) active.classList.add('active');
+        }
+      });
+    }, { rootMargin: '0px 0px -75% 0px', threshold: 0.1 });
+
+    headings.forEach(h => observer.observe(h));
+  }
+
+  // 2. Code Block Toolbar, Copy Button & Prism.js (with CDN Autoloader fallback for rare languages)
+  if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
+    window.Prism.plugins.autoloader.languages_path = 'https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/';
+  }
+
+  content.querySelectorAll('pre').forEach((pre) => {
+    const code = pre.querySelector('code');
+    if (!code) return;
+
+    let lang = pre.getAttribute('lang') || '';
+    if (!lang) {
+      const match = code.className.match(/language-([\w-]+)/);
+      if (match) lang = match[1];
+    }
+    const prismLang = lang || 'none';
+    if (!pre.className.includes(`language-${prismLang}`)) {
+      pre.classList.add(`language-${prismLang}`);
+    }
+    if (!code.className.includes(`language-${prismLang}`)) {
+      code.classList.add(`language-${prismLang}`);
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-wrapper';
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'code-toolbar';
+
+    const langLabel = document.createElement('span');
+    langLabel.className = 'code-lang';
+    langLabel.textContent = lang || 'text';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'copy-btn';
+    copyBtn.type = 'button';
+    copyBtn.textContent = '複製';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.innerText);
+        copyBtn.textContent = '已複製 ✓';
+        setTimeout(() => { copyBtn.textContent = '複製'; }, 1600);
+      } catch {
+        copyBtn.textContent = '複製失敗';
+      }
+    });
+
+    toolbar.appendChild(langLabel);
+    toolbar.appendChild(copyBtn);
+
+    pre.parentNode.insertBefore(wrapper, pre);
+    wrapper.appendChild(toolbar);
+    wrapper.appendChild(pre);
+
+    if (window.Prism && typeof window.Prism.highlightElement === 'function' && lang) {
+      window.Prism.highlightElement(code);
+    }
+  });
+});
+</script>

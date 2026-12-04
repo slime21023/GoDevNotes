@@ -1,0 +1,19 @@
+---
+layout: null
+permalink: /search.json
+---
+[
+{% assign sorted = site.collections.articles | sort: "date" | reverse %}
+{% for item in sorted %}
+  {
+    "title": "{{ item.title | replace: '\', '\\' | replace: '"', '\"' }}",
+    "url": "{{ item.url | relative_url }}",
+    "topic": "{{ item.topic | default: '' | replace: '\', '\\' | replace: '"', '\"' }}",
+    "year": "{{ item.date | slice: 0, 4 }}",
+    "date": "{{ item.date | slice: 0, 10 }}",
+    "tags": [{% for tag in item.tags %}"{{ tag | replace: '\', '\\' | replace: '"', '\"' }}"{% unless forloop.last %}, {% endunless %}{% endfor %}],
+    "summary": "{{ item.summary | default: '' | replace: '\', '\\' | replace: '"', '\"' }}",
+    "content": "{{ item.content | strip_html | strip_newlines | replace: '\', '\\' | replace: '"', '\"' }}"
+  }{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

@@ -1,0 +1,20 @@
+---
+layout: default
+title: 主題分類
+permalink: /topics/
+---
+
+<h1>主題分類</h1>
+{% assign all_topics = site.collections.articles | map: "topic" | uniq | sort %}
+{% for t in all_topics %}
+  {% assign items = site.collections.articles | where: "topic", t | sort: "date" | reverse %}
+  <h2 id="{{ t | default: '未分類' }}">{{ t | default: "未分類" }}（{{ items | size }}）</h2>
+  <ul class="article-list">
+  {% for item in items %}
+    <li>
+      <a href="{{ item.url | relative_url }}">{{ item.title }}</a>
+      <span class="meta" style="margin:0;">{{ item.date | slice: 0, 10 }}</span>
+    </li>
+  {% endfor %}
+  </ul>
+{% endfor %}

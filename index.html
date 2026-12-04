@@ -1,0 +1,21 @@
+---
+layout: default
+title: 首頁
+---
+
+<h1>{{ site.title }}</h1>
+<p>{{ site.description }}</p>
+
+<h2>最新文章</h2>
+{% assign sorted_articles = site.collections.articles | sort: "date" | reverse %}
+<ul class="article-list">
+{% for item in sorted_articles %}
+  <li>
+    <span>
+      {% if item.topic %}<span class="badge">{{ item.topic }}</span>{% endif %}
+      <a href="{{ item.url | relative_url }}">{{ item.title }}</a>
+    </span>
+    <span class="meta" style="margin:0;">{{ item.date | slice: 0, 10 }}</span>
+  </li>
+{% endfor %}
+</ul>

@@ -1,0 +1,30 @@
+title: GoDevNotes
+description: 依主題分類與年份歸檔的技術筆記庫
+lang: zh-Hant
+
+collections:
+  articles:
+    output: true
+    permalink: /articles/:name.html
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+  - scope:
+      path: "_articles"
+    values:
+      layout: post
+  - scope:
+      path: "_articles/go"
+    values:
+      topic: "Go"
+  - scope:
+      path: "_articles/devops"
+    values:
+      topic: "DevOps"
+
+exclude:
+  - mise.toml
+  - README.md
